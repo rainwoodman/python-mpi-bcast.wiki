@@ -1,18 +1,19 @@
 # Launching Python applications in NERSC.
 
-## Question: My python script on NERSC computer takes forever to start. What do I do?
+**Q: My python script on NERSC computer takes forever to start. What do I do?**
 
 A: use python-mpi-bcast
 
 python-mpi-bcast is launching python via MPI_Bcast. A full anaconda environment is sent to the computing node before a python interpreter is launched. The shared system libraries are also sent to the computing nodes. As a result, the launching time of a python script is less sensitive to the load/stress level of the file system. You can see the benchmarks at https://github.com/rainwoodman/python-mpi-bcast/. 
 
-## Q: What do I do to use python-mpi-bcast?
+**Q: What do I do to use python-mpi-bcast?**
 
-A: Here are some examples:
+We will give examples with the python/2.7-anaconda module. The same procedure works for python/3.4-anaconda as well.
 
-### 1. The script runs off vanilla anaconda environment
+**Case 1.** Runing a script off the vanilla anaconda environment installed at NERSC.
 
-The jobs script shall look like this:
+Just add a line in your job script to enable python-mpi-bcast. 
+The jobs script shall look like this.
 
 ```
 #! /bin/bash
@@ -22,26 +23,33 @@ The jobs script shall look like this:
 #SBATCH -N 2
 
 module swap python python/2.7-anaconda
-....
 
+# below is the added line. Must be after the module command!
 source /project/projectdirs/m779/python-mpi/nersc/activate.sh
+
 time srun -n 64 python-mpi -c 'from mpi4py import MPI; import scipy; print(MPI.COMM_WORLD.rank, scipy)'
 ```
 
-### 2. The script needs some dependency libraries that are not included in anaconda, or we need some newer version of packages. 
+**Case 2.** 
+The script needs some dependency libraries that are not included in anaconda. Or it needs some updated version of packages. 
 
-Let's assume you know how to install/update these packages with `pip`/`pip --user`, and have already done so. All we need to do is run the same command, but use another script (tar-pip.sh) to create a bundle file.
+Let's assume you have already install/update these packages with `pip --user`. All we need to do is repeat the same 
+process -- not with pip, but with `tar-pip.sh`. This allows us to create a bundle file for these dependencies, later on can be broadcast to computing nodes.
 
+For example, if the pip command line was
 ```
-/project/projectdirs/m779/python-mpi/tar-pip.sh my-dependencies.tar.gz my-original-pip-arguments
-```
-
-For example,
-```
-/project/projectdirs/m779/python-mpi/tar-pip.sh my-dependencies.tar.gz pmesh numpy-1.10 bigfile kdcount
+pip install --user \
+pmesh numpy-1.10 bigfile kdcount
 ```
 
-The job script will look like this
+Then we will use (creating a bundle my-dependencies.tar.gz)
+```
+/project/projectdirs/m779/python-mpi/tar-pip.sh my-dependencies.tar.gz \
+pmesh numpy-1.10 bigfile kdcount
+```
+
+The job script making use of `my-dependencies.tar.gz`, will look like this
+
 ```
 #! /bin/bash
 
@@ -50,25 +58,35 @@ The job script will look like this
 #SBATCH -N 2
 
 module swap python python/2.7-anaconda
-....
 
+# below enables python-mpi-bcast. Must be after the module command!
 source /project/projectdirs/m779/python-mpi/nersc/activate.sh
 
+# below broadcasts the dependency bundle. Must be after activate.sh
 bcast my-dependencies.tar.gz
 
 time srun -n 64 python-mpi -c 'from mpi4py import MPI; import scipy; print(MPI.COMM_WORLD.rank, scipy)'
 ```
 
-### 3. My scripts is on a very slow file system, and it takes a long time to just edit it with an editor!
+**Case 3.** My scripts is on a very slow file system. 
+It takes a long time, even doing things as simple as opening the file with an editor.
 
-No problem. We will create a bundle for the script. Support your original job script launches the application like
+python-mpi-bcast can help with that as well. We will create a bundle for the script, such that the script is moved to the computing node before the job is launched. We do need the script to be organized into some reasonable directory tree, e.g. 
+```
+   ~/my-app
+      /bin
+         main.py
+         library1.py
+         library2.py
+      /data
+         supporint_datafile.txt
+```
 
+We will create a bundle of the scripts in `bin` directory. The `data` directory can be bundled as well,
+if the application needs to fetch files from a path relative to the package directory (e.g. via `__file__`).
 ```
-srun -n 64 python-mpi ~/myscriptdir/scripts/myscript.py ....
-```
-We will create a bundle with
-```
-/project/projectdirs/m779/python-mpi/tar-dir.sh my-application.tar.gz ~/myscriptdir scripts
+/project/projectdirs/m779/python-mpi/tar-dir.sh my-application.tar.gz \
+   ~/my-app bin data
 ```
 
 The final jobs script will look like
@@ -81,13 +99,13 @@ The final jobs script will look like
 #SBATCH -N 2
 
 module swap python python/2.7-anaconda
-....
 
 source /project/projectdirs/m779/python-mpi/nersc/activate.sh
 
+# Note that dependencies and the application are delivered together.
 bcast my-dependencies.tar.gz my-application.tar.gz
 
-# notice the prefix of the script file has changed to /dev/shm/local/
-time srun -n 64 python-mpi /dev/shm/local/scripts/myscript.py
-```
+# notice the prefix of the application file has changed to /dev/shm/local/
+time srun -n 64 python-mpi /dev/shm/local/bin/main.py
 
+```
