@@ -4,7 +4,7 @@
 
 A: use python-mpi-bcast
 
-python-mpi-bcast is launching python via MPI_Bcast. A full anaconda environment is sent to the computing node before a python interpreter is launched. The shared system libraries are also sent to the computing nodes. As a result, the launching time of a python script is less sensitive to the load/stress level of the file system. You can see the benchmarks at https://github.com/rainwoodman/python-mpi-bcast/. 
+python-mpi-bcast is a tool to launch python via MPI_Bcast. A full anaconda environment is sent to the computing node before a python interpreter is launched. The shared system libraries are also sent to the computing nodes. As a result, the launching time of a python script is less sensitive to the load/stress level of the file system. You can see the benchmarks at https://github.com/rainwoodman/python-mpi-bcast/. 
 
 **Q: What do I do to use python-mpi-bcast?**
 
@@ -31,7 +31,7 @@ time srun -n 64 python-mpi -c 'from mpi4py import MPI; import scipy; print(MPI.C
 ```
 
 **Case 2.** 
-The script needs some dependency libraries that are not included in anaconda. Or it needs some updated version of packages. 
+The script needs some dependency libraries that are not included in anaconda, or it needs some updated version of packages. 
 
 Let's assume you have already install/update these packages with `pip --user`. All we need to do is repeat the same 
 process -- not with pip, but with `tar-pip.sh`. This allows us to create a bundle file for these dependencies, later on can be broadcast to computing nodes.
@@ -68,7 +68,7 @@ bcast my-dependencies.tar.gz
 time srun -n 64 python-mpi -c 'from mpi4py import MPI; import scipy; print(MPI.COMM_WORLD.rank, scipy)'
 ```
 
-**Case 3.** My scripts is on a very slow file system. 
+**Case 3.** My script is on a very slow file system. 
 It takes a long time, even doing things as simple as opening the file with an editor.
 
 python-mpi-bcast can help with that as well. We will create a bundle for the script, such that the script is moved to the computing node before the job is launched. We do need the script to be organized into some reasonable directory tree, e.g. 
