@@ -83,11 +83,7 @@ python-mpi-bcast can help with that as well. We will create a bundle for the scr
 ```
 
 We will create a bundle of the scripts in `bin` directory. The `data` directory can be bundled as well,
-if the application needs to fetch files from a path relative to the package directory (e.g. via `__file__`).
-```
-/project/projectdirs/m779/python-mpi/tar-dir.sh my-application.tar.gz \
-   ~/my-app bin data
-```
+if the application needs to fetch files from a path relative to the package directory (e.g. via `__file__`). We do this via the `mirror` command, which is provided by the `activate.sh` script we sourced at the beginning of the job.
 
 The final jobs script will look like
 
@@ -103,7 +99,8 @@ module swap python python/2.7-anaconda
 source /project/projectdirs/m779/python-mpi/nersc/activate.sh
 
 # Note that dependencies and the application are delivered together.
-bcast my-dependencies.tar.gz my-application.tar.gz
+bcast my-dependencies.tar.gz
+mirror ~/my-app bin data
 
 # notice the prefix of the application file has changed to /dev/shm/local/
 time srun -n 64 python-mpi /dev/shm/local/bin/main.py
