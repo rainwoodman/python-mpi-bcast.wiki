@@ -98,8 +98,9 @@ module swap python python/2.7-anaconda
 
 source /project/projectdirs/m779/python-mpi/nersc/activate.sh
 
-# Note that dependencies and the application are delivered together.
+# the dependencies.
 bcast my-dependencies.tar.gz
+# now, the main scripts of the application
 mirror ~/my-app bin data
 
 # notice the prefix of the application file has changed to /dev/shm/local/
