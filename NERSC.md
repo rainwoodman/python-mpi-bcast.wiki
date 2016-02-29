@@ -108,5 +108,5 @@ time srun -n 64 python-mpi /dev/shm/local/bin/main.py
 
 ```
 
-** Q: I use python-mpi on NERSC and every program is giving segment fault.
+** Q: I use python-mpi on NERSC and every program is giving segment fault. **
 A: File an issue. NERSC has made a software updated, and we need to update python-mpi-cast installation to reflect this.
